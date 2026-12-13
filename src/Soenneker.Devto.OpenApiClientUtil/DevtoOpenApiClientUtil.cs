@@ -20,13 +20,14 @@ public sealed class DevtoOpenApiClientUtil : IDevtoOpenApiClientUtil
 
     public DevtoOpenApiClientUtil(IDevtoOpenApiHttpClient httpClientUtil, IConfiguration configuration)
     {
-        _client = new AsyncSingleton<DevtoOpenApiClient>(async token =>
+        _client = new AsyncSingleton<DevtoOpenApiClient>((httpClientUtil, configuration), static async (state, token) =>
         {
-            HttpClient httpClient = await httpClientUtil.Get(token).NoSync();
+            var (clientProvider, config) = ((IDevtoOpenApiHttpClient, IConfiguration))state;
+            HttpClient httpClient = await clientProvider.Get(token).NoSync();
 
-            var apiKey = configuration.GetStringStrict("Devto:ApiKey");
-            string authHeaderName = configuration["Devto:AuthHeaderName"] ?? "api-key";
-            string authHeaderValueTemplate = configuration["Devto:AuthHeaderValueTemplate"] ?? "{token}";
+            var apiKey = config.GetStringStrict("Devto:ApiKey");
+            string authHeaderName = config["Devto:AuthHeaderName"] ?? "api-key";
+            string authHeaderValueTemplate = config["Devto:AuthHeaderValueTemplate"] ?? "{token}";
             string authHeaderValue = authHeaderValueTemplate.Replace("{token}", apiKey, StringComparison.Ordinal);
 
             var requestAdapter = new HttpClientRequestAdapter(new GenericAuthenticationProvider(headerName: authHeaderName, headerValue: authHeaderValue,
