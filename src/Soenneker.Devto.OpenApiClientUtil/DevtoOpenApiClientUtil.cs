@@ -16,6 +16,8 @@ using Soenneker.Utils.AsyncSingleton;
 namespace Soenneker.Devto.OpenApiClientUtil;
 public sealed class DevtoOpenApiClientUtil : IDevtoOpenApiClientUtil
 {
+    private static readonly Dictionary<string, string> _additionalHeaders = new() { ["Accept"] = "application/vnd.forem.api-v1+json" };
+
     private readonly AsyncSingleton<DevtoOpenApiClient> _client;
 
     public DevtoOpenApiClientUtil(IDevtoOpenApiHttpClient httpClientUtil, IConfiguration configuration)
@@ -27,11 +29,11 @@ public sealed class DevtoOpenApiClientUtil : IDevtoOpenApiClientUtil
 
             var apiKey = config.GetStringStrict("Devto:ApiKey");
             string authHeaderName = config["Devto:AuthHeaderName"] ?? "api-key";
-            string authHeaderValueTemplate = config["Devto:AuthHeaderValueTemplate"] ?? "{token}";
-            string authHeaderValue = authHeaderValueTemplate.Replace("{token}", apiKey, StringComparison.Ordinal);
+            string? template = config["Devto:AuthHeaderValueTemplate"];
+            string authHeaderValue = template is null ? apiKey : template.Replace("{token}", apiKey, StringComparison.Ordinal);
 
             var requestAdapter = new HttpClientRequestAdapter(new GenericAuthenticationProvider(headerName: authHeaderName, headerValue: authHeaderValue,
-                additionalHeaders: new Dictionary<string, string> { ["Accept"] = "application/vnd.forem.api-v1+json" },
+                additionalHeaders: _additionalHeaders,
                 allowedHosts: [httpClient.BaseAddress!.Host]),
                 httpClient: httpClient) { BaseUrl = httpClient.BaseAddress!.AbsoluteUri.TrimEnd('/') };
 
